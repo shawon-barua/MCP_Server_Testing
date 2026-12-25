@@ -1,0 +1,28 @@
+# Maven / Java
+**/target/
+*.class
+*.jar
+*.war
+*.log
+
+# Generated test workbooks
+generated-workbooks/*.xlsx
+**/generated-workbooks/*.xlsx
+
+# Node / Playwright
+**/node_modules/
+**/playwright-report/
+**/test-results/
+.playwright-mcp/
+
+# Environment & secrets (never commit real API keys)
+.env
+.env.local
+mcp_config.json
+
+# IDEs & OS
+.idea/
+*.iml
+.vscode/
+.DS_Store
+Thumbs.db

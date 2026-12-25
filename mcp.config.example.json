@@ -1,0 +1,24 @@
+{
+  "mcpServers": {
+    "workbook-tools": {
+      "type": "stdio",
+      "command": "mvn.cmd",
+      "args": ["-q", "exec:java"],
+      "cwd": "C:/Users/Shawon/OneDrive/Documents/GitHub/MCP_Server_Testing/workbook-mcp-server",
+      "disabled": false
+    },
+    "playwright": {
+      "type": "stdio",
+      "command": "npx.cmd",
+      "args": ["--yes", "@playwright/mcp@latest"]
+    },
+    "applitools-mcp": {
+      "type": "stdio",
+      "command": "npx.cmd",
+      "args": ["--yes", "@applitools/mcp@latest"],
+      "env": {
+        "APPLITOOLS_API_KEY": "<YOUR_APPLITOOLS_EXECUTE_API_KEY>"
+      }
+    }
+  }
+}
