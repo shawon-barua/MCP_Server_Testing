@@ -1,32 +1,55 @@
-# MCP_Server_Testing — Custom Java MCP Server & Multi-MCP Quality Engineering Project
+# MCP_Server_Testing
 
-End-to-end Model Context Protocol (MCP) testing project combining:
-- **Official MCP Server Concepts** (Tools, Resources & Resource Templates, Prompts, and Multi-Server Host Coordination)
+> **Custom Java 21 MCP Server & Multi-MCP Quality Engineering Reference Project**
+
+[![Java](https://img.shields.io/badge/Java-21-ED8B00?logo=openjdk&logoColor=white)](https://openjdk.org/)
+[![Maven](https://img.shields.io/badge/Maven-3.9+-C71A36?logo=apachemaven&logoColor=white)](https://maven.apache.org/)
+[![MCP Java SDK](https://img.shields.io/badge/MCP_Java_SDK-2.0.0-4A90E2)](https://modelcontextprotocol.io/)
+[![Spring Boot](https://img.shields.io/badge/Spring_Boot-Web_App-6DB33F?logo=springboot&logoColor=white)](https://spring.io/projects/spring-boot)
+[![Playwright](https://img.shields.io/badge/Playwright-TypeScript-2EAD33?logo=playwright&logoColor=white)](https://playwright.dev/)
+[![Applitools Eyes](https://img.shields.io/badge/Applitools-Eyes_Visual_AI-00C4B3)](https://applitools.com/)
+
+An end-to-end **Model Context Protocol (MCP)** quality engineering project demonstrating all three MCP primitives (**Tools**, **Resources & Resource Templates**, and **Prompts**) alongside multi-server host orchestration across **workbook-tools**, **Playwright**, and **Applitools Eyes**.
+
+Inspired by:
+- **Official MCP Architecture** (Tools, Resources, Prompts, and Multi-Server Host Coordination)
 - **Test Automation University (TAU):** *Building Custom MCP Servers for Quality Engineering*
 - **Reference Repositories:** `pturch/workbook-generator` and `pturch/workbook-viewer-webapp`
 
 ---
 
-## Architecture: Multi-MCP Quality Engineering Workflow
+## Table of Contents
 
-MCP servers **never communicate directly with each other** — there is no server-to-server channel in the protocol. Instead, the **AI Host** maintains independent client connections to each server and coordinates the workflow:
+- [Architecture](#architecture)
+- [Project Structure](#project-structure)
+- [Core MCP Primitives](#core-mcp-primitives)
+- [Prerequisites](#prerequisites)
+- [Quick Start](#quick-start)
+  - [1. Build & Test the Java MCP Server](#1-build--test-the-java-mcp-server)
+  - [2. Inspect with MCP Inspector](#2-inspect-with-mcp-inspector)
+  - [3. Start the Workbook Viewer Web App](#3-start-the-workbook-viewer-web-app)
+  - [4. Run Playwright & Applitools Eyes E2E Tests](#4-run-playwright--applitools-eyes-e2e-tests)
+  - [5. Connect All 3 Servers in Your AI Host](#5-connect-all-3-servers-in-your-ai-host)
+- [When to Use MCP vs. Skip MCP](#when-to-use-mcp-vs-skip-mcp)
 
-```text
-                    ┌──────────────────────────────────────────┐
-                    │       AI Host (Antigravity / Claude)     │
-                    │  [Client 1]    [Client 2]    [Client 3]  │
-                    └──────┬─────────────┬─────────────┬───────┘
-                           │ stdio       │ stdio       │ stdio
-                           ▼             ▼             ▼
-                ┌──────────────────┐ ┌───────────┐ ┌────────────────────┐
-                │  workbook-tools  │ │ Playwright│ │  Applitools Eyes   │
-                │  (Java 21 MCP)   │ │    MCP    │ │        MCP         │
-                │  Generate .xlsx  │ │ Drive UI  │ │ Visual Baseline &  │
-                │  & CSV Resources │ │ & Upload  │ │ Seeded Diff Check  │
-                └────────┬─────────┘ └─────┬─────┘ └─────────┬──────────┘
-                         │                 │                 │
-                         └──────► .xlsx ───┴──► http://localhost:8080
-                                                (workbook-viewer-webapp)
+---
+
+## Architecture
+
+MCP servers **never communicate directly with each other** — there is no server-to-server channel in the protocol. Instead, the **AI Host** maintains independent stdio client connections to each server and orchestrates the end-to-end workflow:
+
+```mermaid
+flowchart TB
+    Host["AI Host (Antigravity / Claude)<br/>Client 1 · Client 2 · Client 3"]
+
+    Host -- "stdio" --> W["workbook-tools<br/>(Java 21 MCP Server)<br/>Generate .xlsx & CSV Resources"]
+    Host -- "stdio" --> P["Playwright MCP<br/>Drive Browser UI & Upload"]
+    Host -- "stdio" --> A["Applitools Eyes MCP<br/>Visual Baseline & Diff Review"]
+
+    W -- "writes seeded .xlsx" --> File[("generated-workbooks/*.xlsx")]
+    File -- "uploads file" --> P
+    P -- "http://localhost:8080" --> App["workbook-viewer-webapp<br/>(Spring Boot + Thymeleaf)"]
+    App -. "visual checkpoints<br/>(@applitools/eyes-playwright)" .-> A
 ```
 
 ---
@@ -35,41 +58,49 @@ MCP servers **never communicate directly with each other** — there is no serve
 
 ```text
 MCP_Server_Testing/
-├── workbook-mcp-server/        # Custom Java 21 + Maven + MCP Java SDK 2.0.0 server
+├── workbook-mcp-server/                 # Custom Java 21 + Maven + MCP Java SDK 2.0.0 server
 │   ├── pom.xml
 │   └── src/
 │       ├── main/java/com/example/workbooktools/
-│       │   ├── ColumnSpec.java         # Sealed record hierarchy (text, integer, decimal, date, choice, nullable)
-│       │   ├── WorkbookGenerator.java  # Deterministic seeded .xlsx generator (Apache POI)
-│       │   ├── WorkbookCsvReader.java  # RFC-4180 .xlsx -> CSV reader for MCP resources
-│       │   ├── WorkbookTools.java      # Tools: get_greeting, generate_workbook, list_workbooks, clear_workbooks
-│       │   ├── WorkbookResources.java  # Static resources + workbook-tools://workbooks/{fileName} template
-│       │   ├── WorkbookPrompts.java    # 5-step guided prompts: design_workbook, review_workbook
-│       │   └── WorkbookMcpServer.java  # Stdio MCP server wiring all 3 primitives
+│       │   ├── ColumnSpec.java          # Sealed record hierarchy (text, integer, decimal, date, choice, nullable)
+│       │   ├── WorkbookGenerator.java   # Deterministic seeded .xlsx generator (Apache POI)
+│       │   ├── WorkbookCsvReader.java   # RFC-4180 .xlsx -> CSV reader for MCP resources
+│       │   ├── WorkbookTools.java       # Tools: get_greeting, generate_workbook, list_workbooks, clear_workbooks
+│       │   ├── WorkbookResources.java   # Static resources + workbook-tools://workbooks/{fileName} template
+│       │   ├── WorkbookPrompts.java     # 5-step guided prompts: design_workbook, review_workbook
+│       │   └── WorkbookMcpServer.java   # Stdio MCP server wiring all 3 primitives
 │       └── test/java/com/example/workbooktools/
 │           ├── WorkbookGeneratorTest.java
 │           ├── WorkbookToolsTest.java
 │           ├── WorkbookResourcesTest.java
 │           ├── WorkbookPromptsTest.java
-│           └── WorkbookMcpProtocolIntegrationTest.java  # Real stdio McpClient <-> McpServer test
-├── workbook-viewer-webapp/     # Spring Boot + Thymeleaf .xlsx upload & filterable manifest viewer
-├── e2e-visual-tests/           # Playwright + TypeScript (+ optional Applitools Eyes) E2E suite
-├── mcp.config.example.json     # Multi-MCP config (workbook-tools + playwright + applitools-mcp)
+│           └── WorkbookMcpProtocolIntegrationTest.java   # Real stdio McpClient <-> McpServer test
+├── workbook-viewer-webapp/              # Spring Boot + Thymeleaf .xlsx upload & filterable manifest viewer
+│   └── pom.xml
+├── e2e-visual-tests/                    # Playwright + TypeScript (+ optional Applitools Eyes) E2E suite
+│   ├── helpers/workbookMcpClient.ts     # Lightweight stdio JSON-RPC MCP client
+│   ├── pages/ManifestViewerPage.ts      # Page Object Model for the viewer UI
+│   ├── tests/manifest-viewer.spec.ts    # Seeded Run 1 vs. Run 2 E2E & visual regression test
+│   ├── package.json
+│   └── playwright.config.ts
+├── mcp.config.example.json              # Multi-MCP config template (workbook-tools + playwright + applitools-mcp)
+├── .gitignore
 └── README.md
 ```
 
 ---
 
-## Core MCP Primitives Implemented
+## Core MCP Primitives
 
-| Primitive | Who Controls It | Implemented in `workbook-mcp-server` |
+| Primitive | Controlled By | Implemented in `workbook-mcp-server` |
 | :--- | :--- | :--- |
-| **Tools** | **Model** (autonomous action) | `get_greeting`, `generate_workbook`, `list_workbooks`, `clear_workbooks` (with JSON `inputSchema`, `outputSchema`, `structuredContent`, and `isError: true` validation) |
-| **Resources** | **Application / Host** (read-only context) | `workbook-tools://schema/column-spec`, `workbook-tools://info/server-capabilities`, and Resource Template `workbook-tools://workbooks/{fileName}` (CSV + `RESOURCE_NOT_FOUND` on missing files) |
-| **Prompts** | **User** (explicit reusable template) | `design_workbook` (5-step schema-first generator guide), `review_workbook` (5-step MCP-only audit with anti-thrashing guardrail — no Python/Node/bash) |
+| **Tools** | **Model** (autonomous action) | `get_greeting`, `generate_workbook`, `list_workbooks`, `clear_workbooks` (typed `inputSchema`, `outputSchema`, `structuredContent`, and `isError: true` validation) |
+| **Resources** | **Application / Host** (read-only context) | `workbook-tools://schema/column-spec`, `workbook-tools://info/server-capabilities`, and template `workbook-tools://workbooks/{fileName}` (CSV + `RESOURCE_NOT_FOUND` on missing files) |
+| **Prompts** | **User** (explicit reusable template) | `design_workbook` (5-step schema-first generator guide) and `review_workbook` (5-step MCP-only audit with anti-thrashing guardrail) |
 
+> [!NOTE]
 > **Why `.prompts(false)` and `.resources(false, false)`?**
-> Calling `.prompts(...)` enables the capability; the boolean is `listChanged` (whether the server dynamically adds/removes items at runtime and emits `list_changed` notifications). Static resources/prompts use `false`; tools advertise `true`.
+> Calling `.prompts(...)` enables the capability; the boolean controls `listChanged` (whether the server dynamically adds/removes items at runtime and emits `list_changed` notifications). Static resources and prompts use `false`, while tools advertise `true`.
 
 ---
 
@@ -77,42 +108,56 @@ MCP_Server_Testing/
 
 - **Java 21+** and **Maven 3.9+** (`java -version`, `mvn -version`)
 - **Node.js 20+** and **npm** (`node -v`, `npm -v`)
-- **Git Bash** or **PowerShell** (Windows), or standard Bash/Zsh (macOS/Linux)
+- **Git Bash** or **PowerShell** on Windows, or standard Bash/Zsh on macOS/Linux
 
 ---
 
 ## Quick Start
 
-> **Note:** There is no `pom.xml` in the repository root (`MCP_Server_Testing/`). Always `cd` into the target module (`workbook-mcp-server` or `workbook-viewer-webapp`) or pass `-f <module>/pom.xml` when running Maven from the root directory.
+> [!IMPORTANT]
+> There is **no `pom.xml` in the repository root** (`MCP_Server_Testing/`). Always `cd` into the target Maven module (`workbook-mcp-server` or `workbook-viewer-webapp`) or pass `-f <module>/pom.xml` when running Maven from the root folder.
 
-### 1. Build & Run All Java Tests (MCP Server + Protocol Integration Test)
+### 1. Build & Test the Java MCP Server
 
-Runs all 15 unit and stdio JSON-RPC integration tests (`WorkbookGeneratorTest`, `WorkbookToolsTest`, `WorkbookResourcesTest`, `WorkbookPromptsTest`, `WorkbookMcpProtocolIntegrationTest`):
+Runs all **15 unit and stdio JSON-RPC protocol integration tests**:
 
 ```bash
 cd workbook-mcp-server
 mvn test
 ```
 
-*(Or from the repo root: `mvn -f workbook-mcp-server/pom.xml test`)*
+Or run directly from the repo root:
 
-### 2. Inspect with MCP Inspector (Zero LLM Tokens)
+```bash
+mvn -f workbook-mcp-server/pom.xml test
+```
+
+---
+
+### 2. Inspect with MCP Inspector
+
+Test every tool, resource, and prompt interactively with **zero LLM tokens**:
 
 ```bash
 cd workbook-mcp-server
 mvn compile
+
 # Windows (Git Bash / PowerShell)
 npx @modelcontextprotocol/inspector mvn.cmd -q exec:java
+
 # macOS / Linux
 npx @modelcontextprotocol/inspector mvn -q exec:java
 ```
 
-Open the printed `localhost` URL → click **Connect**, then verify:
-- **Tools tab (Positive):** Run `get_greeting`, `generate_workbook` (with `seed: 42`), and `list_workbooks` — inspect both text content and `structuredContent`.
-- **Tools tab (Negative):** Run `generate_workbook` with `rowCount: 0`, inverted `min: 20, max: 10`, or `"type": "unknown"` — verify `isError: true` with `"Invalid argument: ..."` while the server stays alive.
-- **Resources tab (Positive):** Read `workbook-tools://schema/column-spec`, and under **Resource Templates** read `workbook-tools://workbooks/<your-file>.xlsx` as CSV.
-- **Resources tab (Negative):** Read `workbook-tools://workbooks/missing.xlsx` — verify `RESOURCE_NOT_FOUND` (`-32002`).
-- **Prompts tab (Positive & Negative):** Test `design_workbook` (with and without `rowCount`) and `review_workbook` (with and without `fileName`) — confirm `(not provided)` is injected cleanly instead of `null`.
+Open the printed `localhost` URL and click **Connect**, then verify:
+
+| Tab | Positive Check | Negative Check |
+| :--- | :--- | :--- |
+| **Tools** | Run `get_greeting`, `generate_workbook` (`seed: 42`), and `list_workbooks`; inspect text + `structuredContent`. | Run `generate_workbook` with `rowCount: 0`, inverted `min: 20, max: 10`, or `"type": "unknown"`; verify `isError: true` with `"Invalid argument: ..."` while the server stays alive. |
+| **Resources** | Read `workbook-tools://schema/column-spec` and template `workbook-tools://workbooks/<file>.xlsx` as CSV. | Read `workbook-tools://workbooks/missing.xlsx`; verify `RESOURCE_NOT_FOUND` (`-32002`). |
+| **Prompts** | Test `design_workbook` (with and without `rowCount`) and `review_workbook` (with and without `fileName`). | Confirm `(not provided)` is injected cleanly instead of `null`. |
+
+---
 
 ### 3. Start the Workbook Viewer Web App
 
@@ -123,11 +168,17 @@ cd workbook-viewer-webapp
 mvn spring-boot:run
 ```
 
-*(Or from the repo root: `mvn -f workbook-viewer-webapp/pom.xml spring-boot:run`)*
+Or from the repo root:
+
+```bash
+mvn -f workbook-viewer-webapp/pom.xml spring-boot:run
+```
 
 Verify the upload page loads at `http://localhost:8080`.
 
-### 4. Run the Playwright (+ Optional Applitools Eyes) E2E Visual Tests
+---
+
+### 4. Run Playwright & Applitools Eyes E2E Tests
 
 With `workbook-viewer-webapp` running on `http://localhost:8080`, open **Terminal 2**:
 
@@ -136,73 +187,84 @@ cd e2e-visual-tests
 npm install
 npx playwright install chromium
 
-# Type-check & run headless E2E (MCP -> WebApp -> Run 1 vs Run 2 deterministic check)
+# Type-check & run headless E2E (MCP -> WebApp -> deterministic Run 1 vs. Run 2 verification)
 npm run typecheck
 npm test
 
 # Watch the browser execute live
 npm run test:headed
 
-# View the HTML test report
+# Open the Playwright HTML report
 npm run test:report
 ```
 
 #### Optional: Enable Applitools Eyes Visual Checkpoints
 
-Keep your API key in environment variables only (never commit it to Git):
+Keep your API key in environment variables only (never commit secrets to Git):
+
+**Git Bash / macOS / Linux:**
 
 ```bash
-# Git Bash / macOS / Linux
 APPLITOOLS_API_KEY="<YOUR_EXECUTE_KEY>" npm test
 ```
 
+**PowerShell:**
+
 ```powershell
-# PowerShell
 $env:APPLITOOLS_API_KEY = "<YOUR_EXECUTE_KEY>"
 npm test
 ```
 
-> **Windows / OneDrive Tip:** If OneDrive briefly locks `e2e-visual-tests/test-results` with `EPERM: operation not permitted, rmdir`, redirect Playwright's output directory to your temp folder:
-> ```bash
-> npx playwright test --output="${TEMP}/pw-results"
-> ```
+> [!TIP]
+> **Windows / OneDrive:** If OneDrive briefly locks `e2e-visual-tests/test-results` (`EPERM: operation not permitted, rmdir`), redirect Playwright's output folder to your system temp directory:
+> `npx playwright test --output="${TEMP}/pw-results"`
+
+---
 
 ### 5. Connect All 3 Servers in Your AI Host
 
-Copy `mcp.config.example.json` into your host's **global (machine-local)** MCP config (e.g., Antigravity `~/.gemini/config/mcp_config.json` or Claude `mcp.json`), replace the repo path and `<YOUR_APPLITOOLS_EXECUTE_API_KEY>`, and reload MCP servers.
+Copy [`mcp.config.example.json`](./mcp.config.example.json) into your host's **global (machine-local)** MCP config (for example, Antigravity `~/.gemini/config/mcp_config.json` or Claude `mcp.json`), replace the repo path and `<YOUR_APPLITOOLS_EXECUTE_API_KEY>`, and reload MCP servers.
 
-For maximum reliability regardless of the host's working directory, pass `-f` and `WORKBOOK_OUTPUT_DIR` for `workbook-tools`:
+For reliability regardless of the host's working directory, pass `-f` and `WORKBOOK_OUTPUT_DIR` for `workbook-tools`:
 
 ```json
-"workbook-tools": {
-  "type": "stdio",
-  "command": "mvn.cmd",
-  "args": [
-    "-q",
-    "-f",
-    "<PATH_TO_REPO>/workbook-mcp-server/pom.xml",
-    "exec:java"
-  ],
-  "cwd": "<PATH_TO_REPO>/workbook-mcp-server",
-  "env": {
-    "WORKBOOK_OUTPUT_DIR": "<PATH_TO_REPO>/workbook-mcp-server/generated-workbooks"
-  },
-  "disabled": false
+{
+  "mcpServers": {
+    "workbook-tools": {
+      "type": "stdio",
+      "command": "mvn.cmd",
+      "args": [
+        "-q",
+        "-f",
+        "<PATH_TO_REPO>/workbook-mcp-server/pom.xml",
+        "exec:java"
+      ],
+      "cwd": "<PATH_TO_REPO>/workbook-mcp-server",
+      "env": {
+        "WORKBOOK_OUTPUT_DIR": "<PATH_TO_REPO>/workbook-mcp-server/generated-workbooks"
+      },
+      "disabled": false
+    }
+  }
 }
 ```
 
-> **Note:** On macOS/Linux, use `"mvn"` and `"npx"` instead of `"mvn.cmd"` and `"npx.cmd"`. Ensure `"exec:java"` has no space around the colon.
+> [!NOTE]
+> On macOS/Linux, use `"mvn"` and `"npx"` instead of `"mvn.cmd"` and `"npx.cmd"`. Make sure `"exec:java"` has no space around the colon.
 
-Then, with `workbook-viewer-webapp` running on `http://localhost:8080`, run the multi-MCP E2E workflow prompt in your AI host:
+With `workbook-viewer-webapp` running on `http://localhost:8080`, run this multi-MCP workflow prompt in your AI host:
+
 > Use `workbook-tools` (`generate_workbook`) with `seed: 42` to create a sample spreadsheet, open `http://localhost:8080` with Playwright, upload and view it, capture a visual baseline with Applitools Eyes, then regenerate with the same seed and verify Run 2 matches identically.
 
-*(In this architecture, `workbook-tools` generates/reads workbooks via MCP, Playwright MCP drives the live browser, `applitools-mcp` verifies keys and inspects/reviews Eyes batches, and `@applitools/eyes-playwright` in `e2e-visual-tests` captures and compares Applitools Eyes visual checkpoints.)*
+**How the pieces work together:**
+- **`workbook-tools` MCP** generates seeded `.xlsx` files and serves RFC-4180 CSV resources.
+- **Playwright MCP** drives the live browser UI to upload files and verify rendered tables.
+- **`applitools-mcp`** validates API keys, configures checkpoints, and inspects/reviews Eyes batches.
+- **`@applitools/eyes-playwright`** (in `e2e-visual-tests`) captures and compares full-page visual baselines in Applitools Eyes.
 
 ---
 
 ## When to Use MCP vs. Skip MCP
 
-- **Use MCP when:** the model needs live data (databases, local files, running services), needs to perform real actions, or you want one reusable server shared across multiple AI tools (solving the $N \times M$ integration problem).
+- **Use MCP when:** the model needs live data (databases, local files, running services), needs to perform real actions, or you want one reusable server shared across multiple AI tools (solving the **N × M** integration problem).
 - **Skip MCP when:** a direct CLI command, library call, or simple REST API already does the job for a single local consumer.
-#   M C P _ S e r v e r _ T e s t i n g  
- 
