@@ -61,10 +61,17 @@ class WorkbookMcpProtocolIntegrationTest {
             assertNotNull(init.capabilities().resources());
             assertNotNull(init.capabilities().prompts());
 
-            // 2. Discover and call Tools
+            // 2. Discover and call Tools (and verify all 4 tools expose all 4 boolean hints)
             ListToolsResult tools = client.listTools();
             List<String> toolNames = tools.tools().stream().map(t -> t.name()).toList();
             assertTrue(toolNames.containsAll(List.of("get_greeting", "generate_workbook", "list_workbooks", "clear_workbooks")));
+            for (var tool : tools.tools()) {
+                assertNotNull(tool.annotations(), "Missing annotations on tool: " + tool.name());
+                assertNotNull(tool.annotations().readOnlyHint(), "Missing readOnlyHint on tool: " + tool.name());
+                assertNotNull(tool.annotations().destructiveHint(), "Missing destructiveHint on tool: " + tool.name());
+                assertNotNull(tool.annotations().idempotentHint(), "Missing idempotentHint on tool: " + tool.name());
+                assertNotNull(tool.annotations().openWorldHint(), "Missing openWorldHint on tool: " + tool.name());
+            }
 
             CallToolResult genResult = client.callTool(new CallToolRequest("generate_workbook", Map.of(
                     "fileName", "e2e_orders.xlsx",

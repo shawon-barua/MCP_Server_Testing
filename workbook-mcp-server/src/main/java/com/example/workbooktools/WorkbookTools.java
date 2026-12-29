@@ -5,6 +5,7 @@ import io.modelcontextprotocol.json.McpJsonMapper;
 import io.modelcontextprotocol.server.McpServerFeatures.SyncToolSpecification;
 import io.modelcontextprotocol.spec.McpSchema.CallToolResult;
 import io.modelcontextprotocol.spec.McpSchema.Tool;
+import io.modelcontextprotocol.spec.McpSchema.ToolAnnotations;
 
 import java.io.IOException;
 import java.nio.file.Files;
@@ -67,6 +68,13 @@ public final class WorkbookTools {
                 .description("Returns a friendly greeting to verify the workbook-tools MCP server is connected.")
                 .inputSchema(JSON_MAPPER, inputSchema)
                 .outputSchema(JSON_MAPPER, outputSchema)
+                .annotations(ToolAnnotations.builder()
+                        .title("Get Greeting")
+                        .readOnlyHint(true)
+                        .destructiveHint(false)
+                        .idempotentHint(true)
+                        .openWorldHint(false)
+                        .build())
                 .build();
 
         return new SyncToolSpecification(tool, (exchange, request) -> {
@@ -172,6 +180,13 @@ public final class WorkbookTools {
                 .description("Generates an .xlsx test workbook with typed column specifications and an optional fixed seed for reproducibility.")
                 .inputSchema(JSON_MAPPER, inputSchema)
                 .outputSchema(JSON_MAPPER, outputSchema)
+                .annotations(ToolAnnotations.builder()
+                        .title("Generate Workbook")
+                        .readOnlyHint(false)
+                        .destructiveHint(false)
+                        .idempotentHint(false)
+                        .openWorldHint(false)
+                        .build())
                 .build();
 
         return new SyncToolSpecification(tool, (exchange, request) -> {
@@ -268,6 +283,13 @@ public final class WorkbookTools {
                 .description("Lists all generated .xlsx workbooks available in the output directory.")
                 .inputSchema(JSON_MAPPER, inputSchema)
                 .outputSchema(JSON_MAPPER, outputSchema)
+                .annotations(ToolAnnotations.builder()
+                        .title("List Workbooks")
+                        .readOnlyHint(true)
+                        .destructiveHint(false)
+                        .idempotentHint(true)
+                        .openWorldHint(false)
+                        .build())
                 .build();
 
         return new SyncToolSpecification(tool, (exchange, request) -> {
@@ -347,6 +369,13 @@ public final class WorkbookTools {
                 .description("Deletes a specific generated .xlsx workbook or clears all generated .xlsx workbooks.")
                 .inputSchema(JSON_MAPPER, inputSchema)
                 .outputSchema(JSON_MAPPER, outputSchema)
+                .annotations(ToolAnnotations.builder()
+                        .title("Clear Workbooks")
+                        .readOnlyHint(false)
+                        .destructiveHint(true)
+                        .idempotentHint(true)
+                        .openWorldHint(false)
+                        .build())
                 .build();
 
         return new SyncToolSpecification(tool, (exchange, request) -> {

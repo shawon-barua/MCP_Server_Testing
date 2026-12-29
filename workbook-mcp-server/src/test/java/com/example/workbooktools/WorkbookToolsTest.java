@@ -4,6 +4,7 @@ import io.modelcontextprotocol.server.McpServerFeatures.SyncToolSpecification;
 import io.modelcontextprotocol.spec.McpSchema.CallToolRequest;
 import io.modelcontextprotocol.spec.McpSchema.CallToolResult;
 import io.modelcontextprotocol.spec.McpSchema.TextContent;
+import io.modelcontextprotocol.spec.McpSchema.ToolAnnotations;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
@@ -109,5 +110,29 @@ class WorkbookToolsTest {
                 "columns", List.of(Map.of("header", "X", "type", "text"))
         )));
         assertTrue(Boolean.TRUE.equals(traversal.isError()));
+    }
+
+    @Test
+    void allToolsExposeExplicitAnnotations(@TempDir Path tempDir) {
+        WorkbookGenerator generator = new WorkbookGenerator();
+
+        assertAnnotations(WorkbookTools.getGreetingTool().tool().annotations(), true, false, true, false);
+        assertAnnotations(WorkbookTools.listWorkbooksTool(tempDir).tool().annotations(), true, false, true, false);
+        assertAnnotations(WorkbookTools.generateWorkbookTool(generator, tempDir).tool().annotations(), false, false, false, false);
+        assertAnnotations(WorkbookTools.clearWorkbooksTool(tempDir).tool().annotations(), false, true, true, false);
+    }
+
+    private static void assertAnnotations(
+            ToolAnnotations annotations,
+            boolean expectedReadOnly,
+            boolean expectedDestructive,
+            boolean expectedIdempotent,
+            boolean expectedOpenWorld
+    ) {
+        assertNotNull(annotations, "Tool annotations must not be null");
+        assertEquals(expectedReadOnly, annotations.readOnlyHint());
+        assertEquals(expectedDestructive, annotations.destructiveHint());
+        assertEquals(expectedIdempotent, annotations.idempotentHint());
+        assertEquals(expectedOpenWorld, annotations.openWorldHint());
     }
 }

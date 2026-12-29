@@ -8,7 +8,7 @@
 [![Spring Boot](https://img.shields.io/badge/Spring_Boot-Web_App-6DB33F?logo=springboot&logoColor=white)](https://spring.io/projects/spring-boot)
 [![Playwright](https://img.shields.io/badge/Playwright-TypeScript-2EAD33?logo=playwright&logoColor=white)](https://playwright.dev/)
 [![Applitools Eyes](https://img.shields.io/badge/Applitools-Eyes_Visual_AI-00C4B3)](https://applitools.com/)
-[![M8ven Score](https://m8ven.ai/badge/mcp/shawon-barua-mcp-server-testing-mwh8n4?v=8c075bc86f7081737f378f11531e0c83)](https://m8ven.ai/mcp/shawon-barua-mcp-server-testing-mwh8n4?s=readme)
+[![M8ven Score](https://m8ven.ai/badge/mcp/shawon-barua/mcp_server_testing)](https://m8ven.ai/mcp/shawon-barua/mcp_server_testing?s=readme)
 
 An end-to-end **Model Context Protocol (MCP)** quality engineering project demonstrating all three MCP primitives (**Tools**, **Resources & Resource Templates**, and **Prompts**) alongside multi-server host orchestration across **workbook-tools**, **Playwright**, and **Applitools Eyes**.
 
